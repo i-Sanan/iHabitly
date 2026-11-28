@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.ihabitly.twa",
+        "sha256_cert_fingerprints": ["53:48:82:99:B6:C1:FE:90:7C:F5:38:AD:35:B1:5F:2B:AB:B0:93:5C:7E:19:14:3A:DF:3F:57:85:5E:5B:94:61"]
+      }
+    }]
