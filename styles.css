@@ -90,3 +90,9 @@ main>*{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:transl
 #tabs button.on{color:#e58f6b;font-weight:600}#tabs button.on svg{background:var(--peach)}
 main{padding:14px 14px 100px}.hgrid{grid-template-columns:1fr}
 }
+@media(max-width:720px){
+#top{display:block;padding:10px 12px 0}
+#top .hrow{display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px}
+#tabs{display:flex;position:static;border-top:0;background:none;padding:0 0 6px}
+main{padding:14px 14px 110px}
+}
