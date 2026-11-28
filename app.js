@@ -39,10 +39,18 @@ function seed(){
     }};
 }
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.habits&&s.plan)return s}catch(e){}return seed()}
+const defaultSections=()=>[
+ {id:uid(),name:'Warm-up',kind:'warm',items:warm()},
+ {id:uid(),name:'Upper body',kind:'main',items:[M('Push-ups',3,'10',4,45),M('Chair dips',3,'8',4,45),M('Superman hold',3,'10',3,30)]},
+ {id:uid(),name:'Lower body',kind:'main',items:[M('Squats',3,'15',4,45),M('Lunges',3,'10 each',5,45),M('Calf raises',3,'15',3,30)]},
+ {id:uid(),name:'Core',kind:'main',items:[M('Plank',3,'20s',3,30),M('Crunches',3,'15',3,30)]},
+ {id:uid(),name:'Cardio',kind:'main',items:[M('Brisk walk or jog',1,'-',20,0)]},
+ {id:uid(),name:'Cool-down',kind:'cool',items:cool()}];
+const sec=id=>S.sections.find(s=>s.id==id);
 let S=load();
-function fix(){S.prefs=Object.assign({theme:'light',stepGoal:8000},S.prefs);S.steps??={};document.documentElement.dataset.theme=S.prefs.theme;const b=$('#themeBtn');if(b)b.textContent=S.prefs.theme=='dark'?'☀️ Light mode':'🌙 Dark mode'}
+function fix(){S.prefs=Object.assign({theme:(typeof matchMedia!='undefined'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light',stepGoal:8000,workoutGoal:4},S.prefs);S.steps??={};S.sections??=defaultSections();S.profile??={name:'',age:'',weight:'',height:'',target:''};document.documentElement.dataset.theme=S.prefs.theme;const b=$('#themeBtn');if(b)b.textContent=S.prefs.theme=='dark'?'☀️ Light mode':'🌙 Dark mode'}
 fix();
-let ui={v:'dash',d:today(),mode:'week',wk:wkStart(today()),cal:today().slice(0,7),sel:today()};
+let ui={wd:today(),v:'dash',d:today(),mode:'week',wk:wkStart(today()),cal:today().slice(0,7),sel:today()};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const commit=()=>{fix();save();render()};
 
@@ -59,10 +67,11 @@ function streaks(){
   if(ks.length)for(let d=ks[0];d<=t;d=addDays(d,1)){run=good(d)?run+1:0;best=Math.max(best,run)}
   return{cur,best:Math.max(best,cur)};
 }
-const planOf=d=>S.plan[DAYS[(parse(d).getDay()+6)%7]];
+const allItems=()=>S.sections.flatMap(s=>s.items.map(i=>({...i,kind:s.kind||'main'})));
+const planOf=()=>({name:'Workout',type:'Body-part plan',items:allItems()});
 const wl=d=>S.wlog[d]||{};
-const dayDone=d=>{const p=planOf(d);return p.items.length>0&&p.items.every(i=>wl(d)[i.id])};
-const wMins=d=>planOf(d).items.filter(i=>wl(d)[i.id]).reduce((a,i)=>a+(+i.dur||0),0);
+const dayDone=d=>allItems().some(i=>i.kind=='main'&&wl(d)[i.id]);
+const wMins=d=>allItems().filter(i=>wl(d)[i.id]).reduce((a,i)=>a+(+i.dur||0),0);
 const sessMins=ds=>S.sessions.filter(s=>ds.includes(s.date)).reduce((a,s)=>a+(+s.mins||0),0);
 const bars=a=>`<div class="bars">${a.map(x=>`<div class="bar" title="${esc(x.t||x.l+': '+pc(x.v))}"><i style="height:${Math.max(x.v*100,2)}%"></i><span>${x.l}</span></div>`).join('')}</div>`;
 const prog=p=>`<div class="prog"><i style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`;
@@ -91,7 +100,7 @@ V.dash=()=>{
   const last30=[...Array(30)].map((_,i)=>addDays(t,-i));
   const top=S.habits.map(h=>({n:h.name,r:habitRate(h.id,last30)})).sort((a,b)=>b.r-a.r).slice(0,5);
   let up=null;for(let i=0;i<8&&!up;i++){const d=addDays(t,i),p=planOf(d);if(p.items.length&&!(i==0&&dayDone(d)))up={d,p,i}}
-  return`<h2>Hello 👋</h2><p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p>
+  return`<div class="hero"><div><h2>Hello${S.profile.name?', '+esc(S.profile.name):''} 👋</h2><p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p></div><div class="quote">${dayPct(t)>=.7?'Amazing work today! 🌟':dayPct(t)>0?'Good start, keep going 💪':'Small steps add up. Start with one habit ✨'}</div></div>
   <div class="stats">
    <div class="stat c0"><b>${pc(dayPct(t))}</b><span>Today</span></div>
    <div class="stat c1"><b>${done}/${S.habits.length}</b><span>Habits done today</span></div>
@@ -127,15 +136,22 @@ V.habits=()=>{
 };
 
 V.work=()=>{
-  const t=today(),ds=wkDates(ui.wk);
-  const cards=ds.map(d=>{
-    const nm=DAYS[(parse(d).getDay()+6)%7],p=S.plan[nm],fin=dayDone(d);
-    const body=p.items.length?SECS.map(sec=>{const its=p.items.filter(i=>i.sec==sec);if(!its.length)return'';
-      return`<tr><th colspan="7" style="text-align:left">${sec}</th></tr>`+its.map(i=>`<tr class="${wl(d)[i.id]?'done':''}"><td style="width:30px"><input type="checkbox" data-a="wtick" data-d="${d}" data-i="${i.id}" ${wl(d)[i.id]?'checked':''}></td><td class="l">${esc(i.name)}<div class="ex">${esc(i.notes)}</div></td><td>${esc(i.sets)}×${esc(i.reps)}</td><td>${esc(i.dur)} min</td><td>rest ${esc(i.rest)}s</td><td><button class="sm" data-a="wedit" data-n="${nm}" data-i="${i.id}">Edit</button></td><td><button class="sm del" data-a="wdel" data-n="${nm}" data-i="${i.id}" title="Delete exercise">🗑 Delete</button></td></tr>`).join('')}).join(''):`<tr><td class="l">🌿 Rest and recovery. Add something light if you feel like it.</td></tr>`;
-    return`<div class="card" style="${d==t?'border-color:#e58f6b':''}"><div class="row"><h3 style="margin:0">${nm} ${d.slice(5)} · ${esc(p.name)}</h3><span class="tag">${esc(p.type)}</span>${fin?'<span class="tag" style="background:var(--green)">Done ✓</span>':''}<span class="sp"></span>
-    ${p.items.length?`<button class="ghost" data-a="wall" data-d="${d}" data-n="${nm}">${fin?'Clear all':'Mark all done'}</button>`:''}<button class="ghost" data-a="wplan" data-n="${nm}">Edit day</button>${p.items.length?`<button class="ghost del" data-a="wclear" data-n="${nm}">Clear day</button>`:''}<button class="ghost" data-a="wadd" data-n="${nm}">+ Exercise</button></div><table>${body}</table></div>`}).join('');
-  return`<h2>Workout planner</h2><p class="sub">Your weekly plan repeats every week. Edit any day to match your energy.</p>
-  <div class="row"><button class="ghost" data-a="wstep" data-n="-7">‹ Previous week</button><button class="ghost" data-a="wstep" data-n="7">Next week ›</button><button class="ghost" data-a="wstep" data-n="0">This week</button></div>${cards}`;
+  const d=ui.wd,t=today(),l=wl(d),all=allItems(),dn=all.filter(i=>l[i.id]).length;
+  const secs=S.sections.map(s=>{
+    const n=s.items.filter(i=>l[i.id]).length;
+    return`<div class="card"><div class="row"><h3 style="margin:0">${esc(s.name)}</h3><span class="tag">${n}/${s.items.length}</span><span class="sp"></span>${s.items.length?`<button class="ghost" data-a="secall" data-s="${s.id}">${n==s.items.length?'Clear':'Mark all done'}</button>`:''}<button class="ghost" data-a="exadd" data-s="${s.id}">+ Exercise</button><button class="sm" data-a="secren" data-s="${s.id}">Rename</button><button class="sm del" data-a="secdel" data-s="${s.id}" title="Delete body part">🗑</button></div>
+    ${prog(s.items.length?n/s.items.length*100:0)}
+    <table>${s.items.map(i=>`<tr class="${l[i.id]?'done':''}"><td style="width:30px"><input type="checkbox" data-a="wtick" data-d="${d}" data-i="${i.id}" ${l[i.id]?'checked':''}></td><td class="l">${esc(i.name)}<div class="ex">${esc(i.notes)}</div></td><td>${esc(i.sets)}×${esc(i.reps)}</td><td>${esc(i.dur)} min</td><td>rest ${esc(i.rest)}s</td><td><button class="sm" data-a="exedit" data-s="${s.id}" data-i="${i.id}">Edit</button></td><td><button class="sm del" data-a="exdel" data-s="${s.id}" data-i="${i.id}" title="Delete exercise">🗑</button></td></tr>`).join('')||'<tr><td class="ex">No exercises yet. Tap + Exercise.</td></tr>'}</table></div>`}).join('');
+  return`<h2>Workout planner</h2><p class="sub">Exercises are grouped by body part. Tick what you did, and add your own body parts (neck, biceps, ...).</p>
+  <div class="row"><button class="ghost" data-a="wdate" data-n="-1">‹</button><b>${d==t?'Today':d}</b><button class="ghost" data-a="wdate" data-n="1">›</button><button class="ghost" data-a="wdate" data-n="0">Today</button><span class="tag">${dn}/${all.length} done · ${wMins(d)} min</span><span class="sp"></span><button class="btn" data-a="secadd">+ Add body part</button></div>${secs||'<div class="card ex">No body parts yet. Add one to begin.</div>'}`;
+};
+
+V.profile=()=>{
+  const p=S.profile,bmi=p.weight&&p.height?(p.weight/((p.height/100)**2)).toFixed(1):'-';
+  const c=(v,l,k)=>`<div class="stat c${k}"><b>${esc(v||'-')}</b><span>${l}</span></div>`;
+  return`<h2>Profile</h2><p class="sub">Your details personalise the app and stay on this device.</p>
+  <div class="stats">${c(p.name,'Name',0)}${c(p.age,'Age',1)}${c(p.weight&&p.weight+' kg','Weight',2)}${c(p.height&&p.height+' cm','Height',3)}${c(bmi,'BMI',4)}${c(p.target&&p.target+' kg','Target weight',0)}</div>
+  <p class="ex">Workout goal: ${S.prefs.workoutGoal} days per week · Step goal: ${S.prefs.stepGoal.toLocaleString()}</p><button class="btn" data-a="profile">Edit profile</button>`;
 };
 
 V.steps=()=>{
@@ -155,7 +171,7 @@ V.steps=()=>{
 
 V.prog=()=>{
   const t=today(),ws=wkStart(t);
-  const planned=DAYS.filter(n=>S.plan[n].items.length).length||1;
+  const planned=S.prefs.workoutGoal||4;
   const doneDays=Object.keys(S.wlog).filter(dayDone);
   const w8=[...Array(8)].map((_,i)=>wkDates(addDays(ws,(i-7)*7)));
   const cons=w8.map(w=>({l:w[0].slice(5),v:Math.min(1,w.filter(dayDone).length/planned),t:w[0]+': '+w.filter(dayDone).length+'/'+planned+' workouts'}));
@@ -175,7 +191,7 @@ V.prog=()=>{
 V.cal=()=>{
   const t=today(),[y,m]=ui.cal.split('-').map(Number),ds=monthDates(ui.cal),off=(new Date(y,m-1,1).getDay()+6)%7;
   const cells=[...Array(off)].map(()=>'<div></div>').concat(ds.map(d=>{
-    const p=dayPct(d),fut=d>t,pl=planOf(d).items.length>0;
+    const p=dayPct(d),fut=d>t,pl=false;
     const cls=fut?'f':p>=.7?'g':p>=.4?'y':(S.log[d]?'r':'');
     const w=dayDone(d)?'🏋️':(pl&&!fut&&d<t?'🔸':'');
     return`<div class="day ${cls} ${ui.sel==d?'sel':''}" data-a="csel" data-d="${d}"><b>${+d.slice(8)}</b> ${w}<div>${fut?'':pc(p)}${!fut&&d<t&&p<.4?' ✗':''}</div></div>`}));
@@ -204,13 +220,13 @@ function form(title,fields,onSave){
   const f=$('#frm');
   f.innerHTML=`<h3>${title}</h3>`+fields.map(x=>{
     const v=esc(x.v??'');
-    const c=x.t=='select'?`<select name="${x.k}">${x.o.map(o=>`<option ${o==x.v?'selected':''}>${o}</option>`).join('')}</select>`:x.t=='textarea'?`<textarea name="${x.k}" rows="3">${v}</textarea>`:`<input name="${x.k}" type="${x.t||'text'}" value="${v}" ${x.t=='number'?'min="0"':''} ${x.r?'required':''}>`;
+    const c=x.t=='select'?`<select name="${x.k}">${x.o.map(o=>`<option ${o==x.v?'selected':''}>${o}</option>`).join('')}</select>`:x.t=='textarea'?`<textarea name="${x.k}" rows="3">${v}</textarea>`:`<input name="${x.k}" type="${x.t||'text'}" value="${v}" ${x.t=='number'?'min="0" step="any"':''} ${x.r?'required':''}>`;
     return`<label>${x.l}${c}</label>`}).join('')+`<div class="row"><button type="button" class="ghost" id="cx">Cancel</button><button class="btn">Save</button></div>`;
   $('#cx').onclick=()=>$('#dlg').close();
   f.onsubmit=e=>{e.preventDefault();onSave(Object.fromEntries(new FormData(f)));$('#dlg').close();commit()};
   $('#dlg').showModal();
 }
-const exFields=(i={})=>[{k:'sec',l:'Section',t:'select',o:SECS,v:i.sec||'Main'},{k:'name',l:'Exercise',v:i.name,r:1},{k:'sets',l:'Sets',t:'number',v:i.sets??3},{k:'reps',l:'Reps (or time, e.g. 30s)',v:i.reps??'10'},{k:'dur',l:'Duration (minutes)',t:'number',v:i.dur??5},{k:'rest',l:'Rest (seconds)',t:'number',v:i.rest??30},{k:'notes',l:'Notes',v:i.notes}];
+const exFields=(i={})=>[{k:'name',l:'Exercise',v:i.name,r:1},{k:'sets',l:'Sets',t:'number',v:i.sets??3},{k:'reps',l:'Reps (or time, e.g. 30s)',v:i.reps??'10'},{k:'dur',l:'Duration (minutes)',t:'number',v:i.dur??5},{k:'rest',l:'Rest (seconds)',t:'number',v:i.rest??30},{k:'notes',l:'Notes',v:i.notes}];
 const goalFields=(g={})=>[{k:'cat',l:'Category',t:'select',o:['Academic','Programming','Fitness','Personal development'],v:g.cat},{k:'title',l:'Title',v:g.title,r:1},{k:'desc',l:'Description',t:'textarea',v:g.desc},{k:'start',l:'Start date',t:'date',v:g.start||today()},{k:'target',l:'Target date',t:'date',v:g.target},{k:'progress',l:'Progress %',t:'number',v:g.progress??0},{k:'status',l:'Status',t:'select',o:['Active','Completed'],v:g.status}];
 const findEx=(n,i)=>S.plan[n].items.find(x=>x.id==i);
 const download=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)};
@@ -218,13 +234,22 @@ const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
 
 /* ---------- actions ---------- */
 const A={
+  profile:()=>{const p=S.profile;form(p.name?'Edit profile':'Welcome! Tell us about you',[{k:'name',l:'Your name',v:p.name,r:1},{k:'age',l:'Age',t:'number',v:p.age},{k:'weight',l:'Weight (kg)',t:'number',v:p.weight},{k:'height',l:'Height (cm)',t:'number',v:p.height},{k:'target',l:'Target weight (kg)',t:'number',v:p.target},{k:'wg',l:'Workout days per week',t:'number',v:S.prefs.workoutGoal},{k:'sg',l:'Daily step goal',t:'number',v:S.prefs.stepGoal}],o=>{S.profile={name:o.name.trim(),age:o.age,weight:o.weight,height:o.height,target:o.target};S.prefs.workoutGoal=Math.min(7,Math.max(1,+o.wg||4));S.prefs.stepGoal=Math.max(100,+o.sg||8000)})},
+  wdate:b=>{const n=+b.dataset.n;ui.wd=n?addDays(ui.wd,n):today();render()},
+  secadd:()=>form('Add body part',[{k:'name',l:'Body part (e.g. Neck, Biceps)',r:1}],o=>S.sections.push({id:uid(),name:o.name,kind:'main',items:[]})),
+  secren:b=>{const s=sec(b.dataset.s);form('Rename body part',[{k:'name',l:'Name',v:s.name,r:1}],o=>{s.name=o.name})},
+  secdel:b=>{const s=sec(b.dataset.s);if(confirm('Delete "'+s.name+'" and all its exercises?')){S.sections=S.sections.filter(x=>x!=s);commit()}},
+  secall:b=>{const s=sec(b.dataset.s),l=(S.wlog[ui.wd]??={}),all=s.items.every(i=>l[i.id]);s.items.forEach(i=>l[i.id]=!all);commit()},
+  exadd:b=>{const s=sec(b.dataset.s);form('Add exercise',exFields(),o=>{s.items.push({id:uid(),...o})})},
+  exedit:b=>{const i=sec(b.dataset.s).items.find(x=>x.id==b.dataset.i);form('Edit exercise',exFields(i),o=>Object.assign(i,o))},
+  exdel:b=>{if(!confirm('Delete this exercise?'))return;const s=sec(b.dataset.s);s.items=s.items.filter(x=>x.id!=b.dataset.i);commit()},
   theme:()=>{S.prefs.theme=S.prefs.theme=='dark'?'light':'dark';commit()},
   stadd:b=>addSteps(+b.dataset.n),
   stset:()=>form('Log steps',[{k:'date',l:'Date',t:'date',v:today(),r:1},{k:'n',l:'Total steps for that day',t:'number',v:stepsOf(today())}],o=>{S.steps[o.date]=+o.n||0}),
   stgoal:()=>form('Daily step goal',[{k:'g',l:'Steps per day',t:'number',v:S.prefs.stepGoal}],o=>{S.prefs.stepGoal=Math.max(100,+o.g||8000)}),
   live:liveToggle,
   nav:b=>{ui.v=b.dataset.v;render()},
-  gowork:b=>{ui.wk=wkStart(b.dataset.d);ui.v='work';render()},
+  gowork:b=>{ui.wd=b.dataset.d;ui.v='work';render()},
   tick:b=>{(S.log[b.dataset.d]??={})[b.dataset.h]=b.checked;commit();if(b.checked&&dayPct(b.dataset.d)==1)toast('🌟 All habits done!')},
   mode:b=>{ui.mode=b.dataset.m;render()},
   step:b=>{const n=+b.dataset.n,d=parse(ui.d);
@@ -273,3 +298,4 @@ $('#file').addEventListener('change',e=>{
   r.readAsText(f);e.target.value='';
 });
 render();
+if(!S.prefs.onboarded){S.prefs.onboarded=true;save();setTimeout(()=>A.profile(),400)}

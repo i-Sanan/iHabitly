@@ -56,3 +56,7 @@ nav button{transition:background .15s,transform .15s}nav button:hover{transform:
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:720px){nav{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-top:1px solid var(--line);z-index:5;padding:6px;gap:2px}
 nav button{font-size:12px;padding:8px 10px;white-space:nowrap}nav button:hover{transform:none}#themeBtn{margin-top:0}main{padding-bottom:84px}}
+
+.hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:20px 22px;border-radius:18px;background:linear-gradient(120deg,var(--peach),var(--pink) 55%,var(--blue));margin-bottom:18px}
+.hero h2{font-size:26px;margin:0}.hero .sub{margin:2px 0 0}.quote{background:var(--card);padding:8px 14px;border-radius:30px;font-size:14px}
+.btn{transition:transform .15s,box-shadow .15s}.btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px #e58f6b55}
