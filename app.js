@@ -20,7 +20,7 @@ const NAV=[['dash','Dashboard'],['habits','Habits'],['work','Workouts'],['steps'
 const MORE=['prog','cal','goals','profile','data'];
 function buildNav(){
   $('#side').innerHTML='<h1>My Tracker</h1>'+NAV.map(([k,l])=>`<button data-a="nav" data-v="${k}">${ic(k,20)}<span>${l}</span></button>`).join('')+'<button data-a="theme" data-l="1" id="themeBtn"></button>';
-  $('#tabs').innerHTML=NAV.slice(0,4).map(([k,l])=>`<button data-a="nav" data-v="${k}">${ic(k)}<span>${k=='dash'?'Home':l}</span></button>`).join('')+`<button data-a="more" data-v="more">${ic('more')}<span>More</span></button>`;
+  $('#tabs').innerHTML=NAV.map(([k,l])=>`<button data-a="nav" data-v="${k}">${ic(k)}<span>${k=='dash'?'Home':l}</span></button>`).join('');
 }
 buildNav();
 const QUOTES=[
@@ -240,6 +240,7 @@ V.data=()=>`<h2>Export &amp; data</h2><p class="sub">Your data lives in this bro
 function render(){
   document.querySelectorAll('#side button,#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==ui.v||(b.dataset.v=='more'&&MORE.includes(ui.v))));
   const av=$('#avatar');if(av)av.textContent=((S.profile.name||'?')[0]).toUpperCase();
+  const tb=$('#tabs'),on=document.querySelector('#tabs button.on');if(tb&&on)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2;
   $('#view').innerHTML=V[ui.v]();
 }
 
