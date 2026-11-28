@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit &amp; Fitness Tracker</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffe0cc">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<nav id="nav">
+  <h1>🌱 My Tracker</h1>
+  <button data-a="nav" data-v="dash">🏠 Dashboard</button>
+  <button data-a="nav" data-v="habits">✅ Daily habits</button>
+  <button data-a="nav" data-v="work">🏋️ Workout planner</button>
+  <button data-a="nav" data-v="steps">👣 Steps</button>
+  <button data-a="nav" data-v="prog">📈 Exercise progress</button>
+  <button data-a="nav" data-v="cal">📅 Calendar &amp; history</button>
+  <button data-a="nav" data-v="goals">🎯 Personal goals</button>
+  <button data-a="nav" data-v="profile">👤 Profile</button>
+  <button data-a="nav" data-v="data">💾 Export &amp; data</button>
+  <button id="themeBtn" data-a="theme">Theme</button>
+</nav>
+<div id="toast"></div>
+<main id="view"></main>
+<dialog id="dlg"><form id="frm"></form></dialog>
+<input type="file" id="file" accept=".json" hidden>
+<script src="app.js"></script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{});let r;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(r)return;r=1;location.reload()}))</script>
+</body>
+</html>
