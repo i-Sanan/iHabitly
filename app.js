@@ -14,6 +14,36 @@ const wkStart=s=>addDays(s,-((parse(s).getDay()+6)%7));
 const wkDates=s=>[...Array(7)].map((_,i)=>addDays(s,i));
 const monthDates=m=>{const[y,mo]=m.split('-').map(Number);return[...Array(new Date(y,mo,0).getDate())].map((_,i)=>`${m}-${String(i+1).padStart(2,'0')}`)};
 const pc=x=>Math.round(x*100)+'%';
+const P={dash:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',habits:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',work:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',steps:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',prog:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',data:'<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',del:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>'};
+const ic=(k,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`;
+const NAV=[['dash','Dashboard'],['habits','Habits'],['work','Workouts'],['steps','Steps'],['prog','Progress'],['cal','Calendar'],['goals','Goals'],['profile','Profile'],['data','Export']];
+const MORE=['prog','cal','goals','profile','data'];
+function buildNav(){
+  $('#side').innerHTML='<h1>My Tracker</h1>'+NAV.map(([k,l])=>`<button data-a="nav" data-v="${k}">${ic(k,20)}<span>${l}</span></button>`).join('')+'<button data-a="theme" data-l="1" id="themeBtn"></button>';
+  $('#tabs').innerHTML=NAV.slice(0,4).map(([k,l])=>`<button data-a="nav" data-v="${k}">${ic(k)}<span>${k=='dash'?'Home':l}</span></button>`).join('')+`<button data-a="more" data-v="more">${ic('more')}<span>More</span></button>`;
+}
+buildNav();
+const QUOTES=[
+['Today is victory over yourself of yesterday; tomorrow is your victory over lesser men.','Miyamoto Musashi'],
+['Do nothing that is of no use.','Miyamoto Musashi'],
+['Think lightly of yourself and deeply of the world.','Miyamoto Musashi'],
+['Talent without working hard is nothing.','Cristiano Ronaldo'],
+['Your love makes me strong, your hate makes me unstoppable.','Cristiano Ronaldo'],
+['I have no enemies. Nobody has any enemies.','Thorfinn, Vinland Saga'],
+['A true warrior needs no sword.','Thors, Vinland Saga'],
+["Don't stop when you're tired. Stop when you're done.",'David Goggins'],
+['Be uncommon amongst uncommon people.','David Goggins'],
+['The only way you gain mental toughness is to do things you are not happy doing.','David Goggins'],
+['Suffering is the true test of life.','David Goggins'],
+['I fear not the man who has practiced 10,000 kicks once, but the man who has practiced one kick 10,000 times.','Bruce Lee'],
+["Don't quit. Suffer now and live the rest of your life as a champion.",'Muhammad Ali'],
+['I have failed over and over again in my life. That is why I succeed.','Michael Jordan'],
+['We are what we repeatedly do. Excellence, then, is not an act, but a habit.','Will Durant'],
+['A journey of a thousand miles begins with a single step.','Lao Tzu'],
+['Discipline is the bridge between goals and accomplishment.','Jim Rohn'],
+['No man is free who is not master of himself.','Epictetus'],
+['The last three or four reps is what makes the muscle grow.','Arnold Schwarzenegger']];
+const quoteHTML=()=>{const q=QUOTES[Math.floor(parse(today()).getTime()/864e5)%QUOTES.length];return`<blockquote class="quote">“${esc(q[0])}”<cite>— ${esc(q[1])}</cite></blockquote>`};
 
 /* ---------- data ---------- */
 const ex=(sec,name,sets,reps,dur,rest,notes='')=>({id:uid(),sec,name,sets,reps,dur,rest,notes});
@@ -48,7 +78,7 @@ const defaultSections=()=>[
  {id:uid(),name:'Cool-down',kind:'cool',items:cool()}];
 const sec=id=>S.sections.find(s=>s.id==id);
 let S=load();
-function fix(){S.prefs=Object.assign({theme:(typeof matchMedia!='undefined'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light',stepGoal:8000,workoutGoal:4},S.prefs);S.steps??={};S.sections??=defaultSections();S.profile??={name:'',age:'',weight:'',height:'',target:''};document.documentElement.dataset.theme=S.prefs.theme;const b=$('#themeBtn');if(b)b.textContent=S.prefs.theme=='dark'?'☀️ Light mode':'🌙 Dark mode'}
+function fix(){S.prefs=Object.assign({theme:(typeof matchMedia!='undefined'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light',stepGoal:8000,workoutGoal:4},S.prefs);S.steps??={};S.sections??=defaultSections();S.profile??={name:'',age:'',weight:'',height:'',target:''};document.documentElement.dataset.theme=S.prefs.theme;document.querySelectorAll('[data-a=theme]').forEach(b=>{const dk=S.prefs.theme=='dark';b.innerHTML=ic(dk?'sun':'moon',20)+(b.dataset.l?'<span>'+(dk?'Light mode':'Dark mode')+'</span>':'')})}
 fix();
 let ui={wd:today(),v:'dash',d:today(),mode:'week',wk:wkStart(today()),cal:today().slice(0,7),sel:today()};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -100,7 +130,7 @@ V.dash=()=>{
   const last30=[...Array(30)].map((_,i)=>addDays(t,-i));
   const top=S.habits.map(h=>({n:h.name,r:habitRate(h.id,last30)})).sort((a,b)=>b.r-a.r).slice(0,5);
   let up=null;for(let i=0;i<8&&!up;i++){const d=addDays(t,i),p=planOf(d);if(p.items.length&&!(i==0&&dayDone(d)))up={d,p,i}}
-  return`<div class="hero"><div><h2>Hello${S.profile.name?', '+esc(S.profile.name):''} 👋</h2><p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p></div><div class="quote">${dayPct(t)>=.7?'Amazing work today! 🌟':dayPct(t)>0?'Good start, keep going 💪':'Small steps add up. Start with one habit ✨'}</div></div>
+  return`<div class="hero"><div><h2>Hello${S.profile.name?', '+esc(S.profile.name):''} 👋</h2><p class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p></div>${quoteHTML()}</div>
   <div class="stats">
    <div class="stat c0"><b>${pc(dayPct(t))}</b><span>Today</span></div>
    <div class="stat c1"><b>${done}/${S.habits.length}</b><span>Habits done today</span></div>
@@ -120,30 +150,27 @@ function range(){
   return ui.mode=='week'?wkDates(wkStart(d)):monthDates(d.slice(0,7));
 }
 V.habits=()=>{
-  const t=today(),ds=range();
-  const head=ds.map(d=>`<th>${ui.mode=='month'?d.slice(8):ui.mode=='day'?d:DAYS[(parse(d).getDay()+6)%7]+' '+d.slice(8)}</th>`).join('');
-  const w=wkDates(wkStart(ui.d));
-  const rows=S.habits.map(h=>{
+  const t=today(),ds=range(),w=wkDates(wkStart(ui.d)),M=ui.mode;
+  const off=M=='month'?(parse(ds[0]).getDay()+6)%7:0;
+  const lab=M=='day'?ds[0]:M=='week'?ds[0].slice(5)+' → '+ds[6].slice(5):parse(ds[0]).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const cards=S.habits.map(h=>{
     const n=w.filter(d=>(S.log[d]||{})[h.id]).length;
-    return`<tr><td>${esc(h.name)}<div class="ex">Goal ${h.goal}/wk · ${n} this week</div></td>`+
-    ds.map(d=>`<td><input type="checkbox" data-a="tick" data-h="${h.id}" data-d="${d}" ${(S.log[d]||{})[h.id]?'checked':''} ${d>t?'disabled':''}></td>`).join('')+
-    `<td>${pc(habitRate(h.id,ds))}</td><td><button class="sm" data-a="hedit" data-h="${h.id}">Edit</button><button class="sm" data-a="hdel" data-h="${h.id}">Delete</button></td></tr>`}).join('');
-  return`<h2>Daily habits</h2><p class="sub">Tick habits as you finish them. Everything saves automatically.</p>
-  <div class="row"><div class="seg">${['day','week','month'].map(m=>`<button class="${ui.mode==m?'on':''}" data-a="mode" data-m="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>
-  <button class="ghost" data-a="step" data-n="-1">‹ Previous</button><button class="ghost" data-a="step" data-n="1">Next ›</button><button class="ghost" data-a="todaybtn">Today</button><span class="sp"></span><button class="btn" data-a="hadd">+ Add habit</button></div>
-  <div class="card"><table><tr><th>Habit</th>${head}<th>Done</th><th></th></tr>${rows}
-  <tr><th>Daily total</th>${ds.map(d=>`<th>${pc(dayPct(d))}</th>`).join('')}<th>${pc(avg(ds))}</th><th></th></tr></table></div>`;
+    const cells='<i></i>'.repeat(off)+ds.map(d=>`<label class="dc"><input type="checkbox" data-a="tick" data-h="${h.id}" data-d="${d}" ${(S.log[d]||{})[h.id]?'checked':''} ${d>t?'disabled':''}><span>${M=='week'?`<small>${DAYS[(parse(d).getDay()+6)%7]}</small>`:''}${M=='day'?'Mark as done':+d.slice(8)}</span></label>`).join('');
+    return`<div class="card hb"><div class="row"><div class="sp"><b>${esc(h.name)}</b><div class="ex">Goal ${h.goal}/wk · ${n} this week · ${pc(habitRate(h.id,ds))}</div></div><button class="ib" data-a="hedit" data-h="${h.id}" title="Edit">${ic('edit',18)}</button><button class="ib del" data-a="hdel" data-h="${h.id}" title="Delete">${ic('del',18)}</button></div>${M=='month'?'<div class="dow">'+DAYS.map(x=>`<small>${x[0]}</small>`).join('')+'</div>':''}<div class="dgrid ${M}">${cells}</div></div>`}).join('');
+  return`<h2>Daily habits</h2><p class="sub">Tap a day to mark a habit done. It saves automatically.</p>
+  <div class="row"><div class="seg">${['day','week','month'].map(m=>`<button class="${M==m?'on':''}" data-a="mode" data-m="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div><button class="ib" data-a="step" data-n="-1">‹</button><b>${lab}</b><button class="ib" data-a="step" data-n="1">›</button><button class="ghost" data-a="todaybtn">Today</button><span class="sp"></span><button class="btn" data-a="hadd">+ Add habit</button></div>
+  <div class="card row" style="margin-bottom:14px"><b class="sp">Overall completion</b><span class="tag">${pc(avg(ds))}</span></div><div class="hgrid">${cards}</div>`;
 };
 
 V.work=()=>{
   const d=ui.wd,t=today(),l=wl(d),all=allItems(),dn=all.filter(i=>l[i.id]).length;
   const secs=S.sections.map(s=>{
     const n=s.items.filter(i=>l[i.id]).length;
-    return`<div class="card"><div class="row"><h3 style="margin:0">${esc(s.name)}</h3><span class="tag">${n}/${s.items.length}</span><span class="sp"></span>${s.items.length?`<button class="ghost" data-a="secall" data-s="${s.id}">${n==s.items.length?'Clear':'Mark all done'}</button>`:''}<button class="ghost" data-a="exadd" data-s="${s.id}">+ Exercise</button><button class="sm" data-a="secren" data-s="${s.id}">Rename</button><button class="sm del" data-a="secdel" data-s="${s.id}" title="Delete body part">🗑</button></div>
-    ${prog(s.items.length?n/s.items.length*100:0)}
-    <table>${s.items.map(i=>`<tr class="${l[i.id]?'done':''}"><td style="width:30px"><input type="checkbox" data-a="wtick" data-d="${d}" data-i="${i.id}" ${l[i.id]?'checked':''}></td><td class="l">${esc(i.name)}<div class="ex">${esc(i.notes)}</div></td><td>${esc(i.sets)}×${esc(i.reps)}</td><td>${esc(i.dur)} min</td><td>rest ${esc(i.rest)}s</td><td><button class="sm" data-a="exedit" data-s="${s.id}" data-i="${i.id}">Edit</button></td><td><button class="sm del" data-a="exdel" data-s="${s.id}" data-i="${i.id}" title="Delete exercise">🗑</button></td></tr>`).join('')||'<tr><td class="ex">No exercises yet. Tap + Exercise.</td></tr>'}</table></div>`}).join('');
+    return`<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="sp" style="margin:0">${esc(s.name)}</h3><span class="tag">${n}/${s.items.length}</span><button class="ib" data-a="secren" data-s="${s.id}" title="Rename">${ic('edit',18)}</button><button class="ib del" data-a="secdel" data-s="${s.id}" title="Delete body part">${ic('del',18)}</button></div>${prog(s.items.length?n/s.items.length*100:0)}
+    ${s.items.map(i=>`<div class="xr ${l[i.id]?'done':''}"><input type="checkbox" data-a="wtick" data-d="${d}" data-i="${i.id}" ${l[i.id]?'checked':''}><div class="sp"><div class="nm">${esc(i.name)}</div><div class="ex">${esc(i.sets)}×${esc(i.reps)} · ${esc(i.dur)} min · rest ${esc(i.rest)}s${i.notes?' · '+esc(i.notes):''}</div></div><button class="ib" data-a="exedit" data-s="${s.id}" data-i="${i.id}" title="Edit">${ic('edit',18)}</button><button class="ib del" data-a="exdel" data-s="${s.id}" data-i="${i.id}" title="Delete">${ic('del',18)}</button></div>`).join('')||'<p class="ex">No exercises yet.</p>'}
+    <div class="row" style="margin:12px 0 0">${s.items.length?`<button class="ghost" data-a="secall" data-s="${s.id}">${n==s.items.length?'Clear all':'Mark all done'}</button>`:''}<button class="ghost" data-a="exadd" data-s="${s.id}">+ Exercise</button></div></div>`}).join('');
   return`<h2>Workout planner</h2><p class="sub">Exercises are grouped by body part. Tick what you did, and add your own body parts (neck, biceps, ...).</p>
-  <div class="row"><button class="ghost" data-a="wdate" data-n="-1">‹</button><b>${d==t?'Today':d}</b><button class="ghost" data-a="wdate" data-n="1">›</button><button class="ghost" data-a="wdate" data-n="0">Today</button><span class="tag">${dn}/${all.length} done · ${wMins(d)} min</span><span class="sp"></span><button class="btn" data-a="secadd">+ Add body part</button></div>${secs||'<div class="card ex">No body parts yet. Add one to begin.</div>'}`;
+  <div class="row"><button class="ib" data-a="wdate" data-n="-1">‹</button><b>${d==t?'Today':d}</b><button class="ib" data-a="wdate" data-n="1">›</button><button class="ghost" data-a="wdate" data-n="0">Today</button><span class="tag">${dn}/${all.length} done · ${wMins(d)} min</span><span class="sp"></span><button class="btn" data-a="secadd">+ Add body part</button></div>${secs||'<div class="card ex">No body parts yet. Add one to begin.</div>'}`;
 };
 
 V.profile=()=>{
@@ -211,7 +238,8 @@ V.data=()=>`<h2>Export &amp; data</h2><p class="sub">Your data lives in this bro
   <div class="card"><div class="row"><button class="btn" data-a="expjson">Export JSON (full backup)</button><button class="btn" data-a="expcsv">Export CSV</button><button class="ghost" data-a="impjson">Import JSON backup</button><button class="ghost" data-a="reset">Reset to sample data</button></div></div>`;
 
 function render(){
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==ui.v));
+  document.querySelectorAll('#side button,#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==ui.v||(b.dataset.v=='more'&&MORE.includes(ui.v))));
+  const av=$('#avatar');if(av)av.textContent=((S.profile.name||'?')[0]).toUpperCase();
   $('#view').innerHTML=V[ui.v]();
 }
 
@@ -248,7 +276,8 @@ const A={
   stset:()=>form('Log steps',[{k:'date',l:'Date',t:'date',v:today(),r:1},{k:'n',l:'Total steps for that day',t:'number',v:stepsOf(today())}],o=>{S.steps[o.date]=+o.n||0}),
   stgoal:()=>form('Daily step goal',[{k:'g',l:'Steps per day',t:'number',v:S.prefs.stepGoal}],o=>{S.prefs.stepGoal=Math.max(100,+o.g||8000)}),
   live:liveToggle,
-  nav:b=>{ui.v=b.dataset.v;render()},
+  nav:b=>{ui.v=b.dataset.v;const dl=$('#dlg');if(dl.open)dl.close();if(typeof scrollTo=='function')scrollTo(0,0);render()},
+  more:()=>{const f=$('#frm');f.innerHTML='<h3>More</h3><div class="moregrid">'+MORE.map(k=>`<button type="button" class="ghost" data-a="nav" data-v="${k}">${ic(k,20)}<span>${NAV.find(n=>n[0]==k)[1]}</span></button>`).join('')+'</div><div class="row"><button type="button" class="ghost" data-a="theme" data-l="1"></button></div>';f.onsubmit=e=>e.preventDefault();fix();$('#dlg').showModal()},
   gowork:b=>{ui.wd=b.dataset.d;ui.v='work';render()},
   tick:b=>{(S.log[b.dataset.d]??={})[b.dataset.h]=b.checked;commit();if(b.checked&&dayPct(b.dataset.d)==1)toast('🌟 All habits done!')},
   mode:b=>{ui.mode=b.dataset.m;render()},

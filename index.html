@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Habit &amp; Fitness Tracker</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="manifest" href="manifest.json">
@@ -10,20 +10,10 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-<nav id="nav">
-  <h1>🌱 My Tracker</h1>
-  <button data-a="nav" data-v="dash">🏠 Dashboard</button>
-  <button data-a="nav" data-v="habits">✅ Habits</button>
-  <button data-a="nav" data-v="work">🏋️ Workouts</button>
-  <button data-a="nav" data-v="steps">👟 Steps</button>
-  <button data-a="nav" data-v="prog">📈 Progress</button>
-  <button data-a="nav" data-v="cal">📅 Calendar</button>
-  <button data-a="nav" data-v="goals">🎯 Goals</button>
-  <button data-a="nav" data-v="profile">👤 Profile</button>
-  <button data-a="nav" data-v="data">💾 Export</button>
-  <button data-a="theme" id="themeBtn">🌙 Dark mode</button>
-</nav>
+<header id="top"><div class="brand"><span class="logo"></span>My Tracker</div><div class="tr"><button class="ib" data-a="theme" aria-label="Switch theme"></button><button class="av" id="avatar" data-a="nav" data-v="profile" aria-label="Profile">?</button></div></header>
+<nav id="side"></nav>
 <main id="view"></main>
+<nav id="tabs"></nav>
 <div id="toast"></div>
 <dialog id="dlg"><form id="frm"></form></dialog>
 <input type="file" id="file" accept=".json" hidden>
